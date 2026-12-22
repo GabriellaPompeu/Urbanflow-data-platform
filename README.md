@@ -75,7 +75,7 @@ urbanflow-data-platform/
 
 ---
 
-## 🚀 Próximos Passos (Roadmap)
+## 🚀 Próximos Passos
 
 - [ ] **Dia 2 — Ambiente Python e Pipeline ETL**
   - Configuração de `.venv`, `requirements.txt` e `.env`.
@@ -96,9 +96,3 @@ urbanflow-data-platform/
    2. `02_tables.sql`
    3. `03_seed_data.sql`
    4. `04_analytics.sql` (para rodar as consultas de negócio)
-
----
-
-## 🔐 Boas práticas de segurança
-
-Credenciais de banco de dados e arquivos de ambiente local (`.env`, `.venv/` e logs) não são versionados no repositório, sendo ignorados via `.gitignore`.
