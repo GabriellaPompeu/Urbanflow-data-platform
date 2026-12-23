@@ -1,0 +1,7 @@
+id_externo,usuario_email,tipo_veiculo,inicio_em,fim_em,valor,status_pagamento
+EXT-001,ana.silva@email.com, carro ,2026-12-20 08:10:00,2026-12-20 08:35:00,24.50,aprovado
+EXT-002,bruno.lima@email.com,MOTO,2026-12-20 09:00:00,2026-12-20 09:18:00,"15,90",aprovado
+EXT-003,carla.souza@email.com,Bicicleta,2026-12-20 10:15:00,2026-12-20 10:45:00,8.00,PENDENTE
+EXT-001,ana.silva@email.com, carro ,2026-12-20 08:10:00,2026-12-20 08:35:00,24.50,aprovado
+EXT-004,daniel.costa@email.com,patinete,2026-12-20 11:00:00,,6.50,recusado
+EXT-005,,CARRO,2026-12-20 14:20:00,2026-12-20 14:50:00,32.00,aprovado
