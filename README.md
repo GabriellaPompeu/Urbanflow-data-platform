@@ -21,7 +21,7 @@ O objetivo é centralizar e transformar dados operacionais de corridas, usuário
 O banco PostgreSQL (`urbanflow`) está organizado em três schemas com responsabilidades separadas:
 
 1. **`operacional` (concluído):** dados transacionais normalizados (3FN), com integridade referencial e validações estritas diretamente no banco.
-2. **`staging` (em construção):** área intermediária para ingestão e tratamento de dados via Python/Pandas.
+2. **`staging` (concluído):** área intermediária para ingestão e tratamento de dados via Python/Pandas.
 3. **`analytics` (em construção):** tabelas e views agregadas otimizadas para análise e visualização de KPIs.
 
 ```text
@@ -32,11 +32,15 @@ urbanflow-data-platform/
 │   ├── 03_seed_data.sql      # Carga inicial de dados fictícios realistas
 │   └── 04_analytics.sql      # Consultas SQL de negócio
 ├── data/
-│   ├── raw/                  # Dados brutos para ingestão no pipeline (Dia 2)
-│   └── processed/            # Dados tratados pelo ETL (Dia 2)
-├── pipeline/                 # Módulos ETL em Python (extract, transform, load) (Dia 2)
+│   ├── raw/                  # Dados brutos (viagens_externas.csv)
+│   └── processed/            # Dados tratados pelo ETL (viagens_externas_limpas.csv)
+├── pipeline/                 # Módulos ETL em Python
+│   ├── db.py                 # Conexão reutilizável com PostgreSQL
+│   ├── extract.py            # Extração do CSV bruto e tabelas operacionais
+│   ├── transform.py          # Limpeza e padronização com Pandas
+│   └── load.py               # Carga em CSV/staging e configuração de logs
 ├── analysis/                 # Análises e visualizações finais (Dia 3)
-├── logs/                     # Logs de execução do pipeline
+├── logs/                     # Logs de execução do pipeline (pipeline.log)
 ├── .env.example              # Modelo de variáveis de ambiente (sem credenciais)
 ├── .gitignore
 └── requirements.txt          # Dependências Python
@@ -48,7 +52,7 @@ urbanflow-data-platform/
 
 - **Banco de Dados:** PostgreSQL + pgAdmin 4
 - **Linguagens:** SQL e Python
-- **ETL e Dados *(em implementação)*:** Pandas, SQLAlchemy, Psycopg, python-dotenv
+- **ETL e Dados *(em implementação)*:** Pandas, SQLAlchemy, Psycopg, python-dotenv, logging
 - **Versionamento e Ambiente:** Git, GitHub, VS Code e ambiente virtual (`venv`)
 
 ---
@@ -73,14 +77,16 @@ urbanflow-data-platform/
   4. Custo total e volume de manutenção por veículo (incluindo frota sem ocorrência via `COALESCE` e `RIGHT/LEFT JOIN`).
   5. Duração média em minutos das viagens concluídas (`EXTRACT(EPOCH ...)`).
 
+### Dia 2 — Ambiente Python e Pipeline ETL
+- **Ambiente e configuração:** criação do ambiente virtual (`.venv`), ``requirements.txt``, ``.gitignore``, ``.env`` (local) e ``.env.example``.
+- **Conexão segura (``pipeline/db.py``):** módulo reutilizável com SQLAlchemy, psycopg e variáveis de ambiente (com ``quote_plus`` para caracteres especiais na senha e ``pool_pre_ping``).
+- **Extração (``pipeline/extract.py``):** leitura do CSV bruto ``data/raw/viagens_externas.csv`` com ``dtype=str`` e extração das tabelas do schema ``operacional``.
+- **Transformação (pipeline/transform.py):** limpeza com Pandas removendo duplicatas por ``id_externo``, padronizando textos (``strip``/``lower``), convertendo vírgula decimal para ponto, tipando valores e datas com ``errors="coerce"``, calculando a coluna derivada ``duracao_min`` e descartando registros sem ``usuario_email``.
+- **Carga e observabilidade (pipeline/load.py):** salvamento do CSV tratado em ``data/processed/viagens_externas_limpas.csv``, carga na tabela ``staging.viagens_externas`` (``if_exists="replace"``) e registro de execução/erros em ``logs/pipeline.log`` via logging com ``try/except``.
+
 ---
 
 ## 🚀 Próximos Passos
-
-- [ ] **Dia 2 — Ambiente Python e Pipeline ETL**
-  - Configuração de `.venv`, `requirements.txt` e `.env`.
-  - Conexão segura Python ↔ PostgreSQL.
-  - Scripts modulares de extração (`extract.py`), limpeza/transformação com Pandas (`transform.py`) e carga (`load.py`) para `staging` e `analytics`, com logs de execução.
 - [ ] **Dia 3 — Camada Analítica e Entrega Final**
   - Consolidação das tabelas/views de KPIs no schema `analytics`.
   - Geração de indicadores e gráficos em `analysis/`.
@@ -96,3 +102,12 @@ urbanflow-data-platform/
    2. `02_tables.sql`
    3. `03_seed_data.sql`
    4. `04_analytics.sql` (para rodar as consultas de negócio)
+3. Crie e ative o ambiente virtual e instale as dependências:
+```PowerShell
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+```
+4. Copie .env.example para .env e preencha DB_PASSWORD com a senha do seu PostgreSQL.
+5. Execute o pipeline completo com ``python pipeline/load.py`` no PowerShell
+6. Confira os arquivos gerados em ``data/processed/viagens_externas_limpas.csv`` e ``logs/pipeline.log``, além da tabela ``staging.viagens_externas`` no PostgreSQL.
