@@ -22,15 +22,16 @@ O banco PostgreSQL (`urbanflow`) está organizado em três schemas com responsab
 
 1. **`operacional` (concluído):** dados transacionais normalizados (3FN), com integridade referencial e validações estritas diretamente no banco.
 2. **`staging` (concluído):** área intermediária para ingestão e tratamento de dados via Python/Pandas.
-3. **`analytics` (em construção):** tabelas e views agregadas otimizadas para análise e visualização de KPIs.
+3. **`analytics` (concluído):** views unificadas e agregadas otimizadas para análise e visualização de KPIs.
 
 ```text
 urbanflow-data-platform/
 ├── database/
-│   ├── 01_schemas.sql        # Criação idempotente dos schemas (operacional, staging, analytics)
-│   ├── 02_tables.sql         # DDL das 6 tabelas operacionais e constraints
-│   ├── 03_seed_data.sql      # Carga inicial de dados fictícios realistas
-│   └── 04_analytics.sql      # Consultas SQL de negócio
+│   ├── 01_schemas.sql          # Criação idempotente dos schemas (operacional, staging, analytics)
+│   ├── 02_tables.sql           # DDL das 6 tabelas operacionais e constraints
+│   ├── 03_seed_data.sql        # Carga inicial de dados fictícios realistas
+│   ├── 04_analytics.sql        # Consultas SQL de negócio
+│   └── 05_analytics_layer.sql  # Views da camada analytics (unificação e KPIs)negócio
 ├── data/
 │   ├── raw/                  # Dados brutos (viagens_externas.csv)
 │   └── processed/            # Dados tratados pelo ETL (viagens_externas_limpas.csv)
@@ -42,6 +43,9 @@ urbanflow-data-platform/
 ├── analysis/                 # Análises e visualizações finais (Dia 3)
 ├── logs/                     # Logs de execução do pipeline (pipeline.log)
 ├── .env.example              # Modelo de variáveis de ambiente (sem credenciais)
+├── analysis/
+│   ├── gerar_graficos.py       # Geração de gráficos a partir das views analíticas
+│   └── graficos/               # PNGs gerados (receita_modalidade.png, pagamentos_por_status.png)
 ├── .gitignore
 └── requirements.txt          # Dependências Python
 ```
@@ -52,7 +56,7 @@ urbanflow-data-platform/
 
 - **Banco de Dados:** PostgreSQL + pgAdmin 4
 - **Linguagens:** SQL e Python
-- **ETL e Dados *(em implementação)*:** Pandas, SQLAlchemy, Psycopg, python-dotenv, logging
+- **ETL, Dados e Visualização:** Pandas, SQLAlchemy, Psycopg, python-dotenv, logging e Matplotlib
 - **Versionamento e Ambiente:** Git, GitHub, VS Code e ambiente virtual (`venv`)
 
 ---
@@ -84,14 +88,29 @@ urbanflow-data-platform/
 - **Transformação (pipeline/transform.py):** limpeza com Pandas removendo duplicatas por ``id_externo``, padronizando textos (``strip``/``lower``), convertendo vírgula decimal para ponto, tipando valores e datas com ``errors="coerce"``, calculando a coluna derivada ``duracao_min`` e descartando registros sem ``usuario_email``.
 - **Carga e observabilidade (pipeline/load.py):** salvamento do CSV tratado em ``data/processed/viagens_externas_limpas.csv``, carga na tabela ``staging.viagens_externas`` (``if_exists="replace"``) e registro de execução/erros em ``logs/pipeline.log`` via logging com ``try/except``.
 
+### Dia 3 — Camada Analítica e Visualizações
+- **Views em `analytics` (`database/05_analytics_layer.sql`):**
+  - `analytics.vw_viagens_unificadas`: unificação das viagens de `operacional` e `staging` via `UNION ALL` e `LEFT JOIN` com `pagamentos`.
+  - `analytics.vw_kpi_receita_modalidade`: total de viagens, receita aprovada (`FILTER (WHERE ...)`) e duração média por tipo de veículo.
+  - `analytics.vw_kpi_pagamentos_status`: volume, valor total e participação percentual por status de pagamento (*window function* `SUM(COUNT(*)) OVER ()`).
+- **Gráficos automatizados (`analysis/gerar_graficos.py`):** leitura direta das views via `pd.read_sql` e geração dos gráficos em `analysis/graficos/` com Matplotlib.
+
 ---
 
-## 🚀 Próximos Passos
-- [ ] **Dia 3 — Camada Analítica e Entrega Final**
-  - Consolidação das tabelas/views de KPIs no schema `analytics`.
+## 📊 Visualizações Geradas
+
+![Receita aprovada por modalidade](analysis/graficos/receita_modalidade.png)
+
+![Viagens por status de pagamento](analysis/graficos/pagamentos_por_status.png)
+---
+
+## 🚀 Roadmap
+- [x] **Dia 1 — Camada Operacional e SQL**
+- [x] **Dia 2 — Ambiente Python e Pipeline ETL**
+- [x] **Dia 3 — Camada Analítica e Entrega Final**
+  - Consolidação das views de KPIs no schema `analytics`.
   - Geração de indicadores e gráficos em `analysis/`.
   - Documentação final com instruções completas de reprodução e prints dos resultados.
-
 ---
 
 ## ▶️ Como executar a parte atual (SQL)
@@ -111,3 +130,5 @@ pip install -r requirements.txt
 4. Copie .env.example para .env e preencha DB_PASSWORD com a senha do seu PostgreSQL.
 5. Execute o pipeline completo com ``python pipeline/load.py`` no PowerShell
 6. Confira os arquivos gerados em ``data/processed/viagens_externas_limpas.csv`` e ``logs/pipeline.log``, além da tabela ``staging.viagens_externas`` no PostgreSQL.
+7. Execute `database/05_analytics_layer.sql` no PostgreSQL (após a carga de `staging`).
+8. Gere os gráficos com `python analysis/gerar_graficos.py` no PowerShell e confira os PNGs em `analysis/graficos/`.
