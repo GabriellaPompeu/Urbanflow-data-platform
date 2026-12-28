@@ -40,12 +40,11 @@ urbanflow-data-platform/
 │   ├── extract.py            # Extração do CSV bruto e tabelas operacionais
 │   ├── transform.py          # Limpeza e padronização com Pandas
 │   └── load.py               # Carga em CSV/staging e configuração de logs
-├── analysis/                 # Análises e visualizações finais (Dia 3)
-├── logs/                     # Logs de execução do pipeline (pipeline.log)
-├── .env.example              # Modelo de variáveis de ambiente (sem credenciais)
 ├── analysis/
 │   ├── gerar_graficos.py       # Geração de gráficos a partir das views analíticas
 │   └── graficos/               # PNGs gerados (receita_modalidade.png, pagamentos_por_status.png)
+├── logs/                     # Logs de execução do pipeline (pipeline.log)
+├── .env.example              # Modelo de variáveis de ambiente (sem credenciais)
 ├── .gitignore
 └── requirements.txt          # Dependências Python
 ```
